@@ -60,7 +60,7 @@ export const projects: Project[] = [
     screenshot: '/smarttools-banner.png',
     screenshotAlt: 'SmartTools business and AI productivity suite banner',
     repoUrl: 'https://github.com/Nisal-A/SmartTools',
-    liveUrl: 'https://smarttools-web.onrender.com',
+    liveUrl: 'https://smarttoolsfrontend.vercel.app/',
     featured: true,
   },
   {
