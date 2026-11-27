@@ -798,7 +798,13 @@ code {
   color: var(--text-muted);
 }
 
+.feature-label {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
 .feature-status {
+  flex-shrink: 0;
   font-size: 0.75rem;
   white-space: nowrap;
   color: var(--text-muted);
