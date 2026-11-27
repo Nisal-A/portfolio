@@ -1,11 +1,12 @@
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
-import { LuCircleAlert, LuCheck, LuSend } from 'react-icons/lu';
+import { LuCircleAlert, LuSend } from 'react-icons/lu';
 import { submitContact, validateContact, type ContactErrors, type ContactValues } from '../lib/contact';
 
-type Status =
-  | { kind: 'idle' }
-  | { kind: 'success' }
-  | { kind: 'error'; message: string };
+interface SubmittedData {
+  name: string;
+  email: string;
+  subject: string;
+}
 
 const empty: ContactValues = { name: '', email: '', subject: '', message: '' };
 
@@ -18,7 +19,8 @@ function normalizeErrorMessage(message: string): string {
 export function ContactForm() {
   const [values, setValues] = useState<ContactValues>(empty);
   const [errors, setErrors] = useState<ContactErrors>({});
-  const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [submittedData, setSubmittedData] = useState<SubmittedData | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const update = (field: keyof ContactValues) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
@@ -26,7 +28,7 @@ export function ContactForm() {
     setValues(next);
     // Once a field has an error, re-check it live so the message clears as soon as it's fixed.
     if (errors[field]) setErrors(validateContact(next));
-    if (status.kind === 'success') setStatus({ kind: 'idle' });
+    if (errorMessage) setErrorMessage(null);
   };
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -36,25 +38,87 @@ export function ContactForm() {
     const found = validateContact(values);
     setErrors(found);
     if (Object.keys(found).length > 0) {
-      setStatus({ kind: 'idle' });
+      setErrorMessage(null);
       document.getElementById(Object.keys(found)[0])?.focus();
       return;
     }
 
+    const trimmedName = values.name.trim();
+    const trimmedEmail = values.email.trim();
+    const trimmedSubject = values.subject.trim() || `Portfolio Inquiry from ${trimmedName}`;
+
     setIsSubmitting(true);
-    setStatus({ kind: 'idle' });
+    setErrorMessage(null);
     try {
       const result = await submitContact(values);
       if (result.ok) {
+        setSubmittedData({
+          name: trimmedName,
+          email: trimmedEmail,
+          subject: trimmedSubject,
+        });
         setValues(empty);
         setErrors({});
-        setStatus({ kind: 'success' });
       } else {
-        setStatus({ kind: 'error', message: normalizeErrorMessage(result.message) });
+        setErrorMessage(normalizeErrorMessage(result.message));
       }
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  function handleSendAnother() {
+    setSubmittedData(null);
+    setValues(empty);
+    setErrors({});
+    setErrorMessage(null);
+  }
+
+  function handleViewProjects() {
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    document.getElementById('projects')?.scrollIntoView({ behavior: prefersReduced ? 'auto' : 'smooth' });
+  }
+
+  if (submittedData) {
+    return (
+      <div className="contact-form confirm-card" role="status" aria-live="polite">
+        <div className="confirm-view">
+          <div className="confirm-badge" aria-hidden="true">
+            <svg className="confirm-check-svg" width="30" height="30" viewBox="0 0 24 24" fill="none">
+              <path
+                className="confirm-check-path"
+                d="M5 13l4.5 4.5L19 7.5"
+                stroke="#38bdf8"
+                strokeWidth="3"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </div>
+
+          <h3 className="confirm-title">Message Sent!</h3>
+
+          <p className="confirm-copy">
+            Thanks, <strong>{submittedData.name}</strong>! Your message has been delivered to Nisal Abhishek. I&apos;ll
+            reply to <strong>{submittedData.email}</strong> soon.
+          </p>
+
+          <div className="confirm-subject-pill" aria-label="Submitted subject">
+            <span className="confirm-subject-label">Subject</span>
+            <span className="confirm-subject-text">{submittedData.subject}</span>
+          </div>
+
+          <div className="confirm-actions">
+            <button type="button" className="btn btn-primary" onClick={handleSendAnother}>
+              Send Another Message
+            </button>
+            <button type="button" className="btn btn-outline" onClick={handleViewProjects}>
+              View Projects
+            </button>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -81,17 +145,11 @@ export function ContactForm() {
       </div>
 
       <div id="form-status" role="status" aria-live="polite" className="form-status">
-        {status.kind === 'success' && (
-          <p className="notice notice-success">
-            <LuCheck aria-hidden="true" />
-            <span>Message sent! Thanks for reaching out — I&apos;ll get back to you soon.</span>
-          </p>
-        )}
-        {status.kind === 'error' && (
+        {errorMessage && (
           <p className="notice notice-error">
             <LuCircleAlert aria-hidden="true" />
             <span>
-              {status.message} You can also email me directly at{' '}
+              {errorMessage} You can also email me directly at{' '}
               <a
                 href="mailto:nisal.abhishek6@gmail.com"
                 style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: '2px' }}
