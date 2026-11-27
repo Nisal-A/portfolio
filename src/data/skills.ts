@@ -9,11 +9,11 @@ export const skillGroups: SkillGroup[] = [
   },
   {
     title: 'Frameworks & Web Development',
-    items: ['Laravel 11', 'React.js', 'Next.js', 'Inertia.js', 'Tailwind CSS', 'Node.js', 'Express.js', 'HTML5 / CSS3'],
+    items: ['Laravel 11', 'React.js', 'Next.js', 'Inertia.js', 'Tailwind CSS', 'Node.js', 'Express.js', 'Gemini API', 'HTML5 / CSS3'],
   },
   {
     title: 'Database & Data Analysis',
-    items: ['MySQL', 'PostgreSQL', 'Supabase', 'SQL', 'Power BI', 'Advanced Excel', 'Database Design (ERDs)'],
+    items: ['MySQL', 'PostgreSQL', 'MongoDB Atlas', 'Supabase', 'SQL', 'Power BI', 'Advanced Excel', 'Database Design (ERDs)'],
   },
   {
     title: 'Networking & Communication',
@@ -32,7 +32,7 @@ export const skillGroups: SkillGroup[] = [
   },
   {
     title: 'DevOps, Cloud & Enterprise Systems',
-    items: ['Git', 'GitHub', 'AWS (CloudWatch)', 'Enterprise Systems (CMS, RMS, SADAS, Finacle)', 'VS Code'],
+    items: ['Git', 'GitHub', 'GitHub Actions', 'Render', 'Cloudinary', 'AWS (CloudWatch)', 'Enterprise Systems (CMS, RMS, SADAS, Finacle)', 'VS Code'],
   },
 ];
 

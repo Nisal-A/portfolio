@@ -21,7 +21,7 @@ export const profile = {
 
 export const aboutParagraphs: string[] = [
   "I am an Information Systems undergraduate at Sabaragamuwa University of Sri Lanka with a passion for bridging strategic project execution, process optimization, and computer networking & communication. My studies sit at the intersection of technology, data architecture, and interconnected systems.",
-  'I specialize in translating complex business requirements into actionable technical deliverables, managing cross-functional workflows, and understanding modern network infrastructure, communication protocols, and client-server architectures.',
+  'I specialize in translating complex business requirements into actionable technical deliverables across flagship systems such as SmartTools, Nisala Travels, and UniLink URMS—managing cross-functional workflows alongside modern network infrastructure, communication protocols, and client-server architectures.',
   'Beyond software engineering, I bring hands-on entrepreneurial and operational perspective as the Founder & Operator of Nisala Travels, and previously as Senior Receptionist at Agbo Hotel—equipping me with sharp communication, stakeholder management, and customer empathy.',
 ];
 
