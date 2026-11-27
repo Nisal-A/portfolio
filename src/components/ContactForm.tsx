@@ -1,36 +1,38 @@
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import { LuCircleAlert, LuCheck, LuSend } from 'react-icons/lu';
-import { CONTACT_ENDPOINT, submitContact, validateContact, type ContactErrors, type ContactValues } from '../lib/contact';
+import { submitContact, validateContact, type ContactErrors, type ContactValues } from '../lib/contact';
 
 type Status =
   | { kind: 'idle' }
-  | { kind: 'submitting' }
   | { kind: 'success' }
   | { kind: 'error'; message: string };
 
 const empty: ContactValues = { name: '', email: '', subject: '', message: '' };
 
-const failureMessages: Record<'not-configured' | 'server' | 'network', string> = {
-  'not-configured':
-    'The contact form is not connected to a delivery service yet. Please use the email or LinkedIn links above instead.',
-  server: 'Something went wrong on the server, so your message was not sent. Please try again later.',
-  network: 'We could not reach the server. Check your connection and try again.',
-};
+function normalizeErrorMessage(message: string): string {
+  const trimmed = message.trim();
+  if (!trimmed) return 'Something went wrong while sending your message.';
+  return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
 
 export function ContactForm() {
   const [values, setValues] = useState<ContactValues>(empty);
   const [errors, setErrors] = useState<ContactErrors>({});
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const update = (field: keyof ContactValues) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const next = { ...values, [field]: e.target.value };
     setValues(next);
     // Once a field has an error, re-check it live so the message clears as soon as it's fixed.
     if (errors[field]) setErrors(validateContact(next));
+    if (status.kind === 'success') setStatus({ kind: 'idle' });
   };
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (isSubmitting) return;
+
     const found = validateContact(values);
     setErrors(found);
     if (Object.keys(found).length > 0) {
@@ -39,21 +41,24 @@ export function ContactForm() {
       return;
     }
 
-    setStatus({ kind: 'submitting' });
-    const result = await submitContact(values);
-    if (result.ok) {
-      setValues(empty);
-      setErrors({});
-      setStatus({ kind: 'success' });
-    } else {
-      setStatus({ kind: 'error', message: failureMessages[result.reason] });
+    setIsSubmitting(true);
+    setStatus({ kind: 'idle' });
+    try {
+      const result = await submitContact(values);
+      if (result.ok) {
+        setValues(empty);
+        setErrors({});
+        setStatus({ kind: 'success' });
+      } else {
+        setStatus({ kind: 'error', message: normalizeErrorMessage(result.message) });
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
-  const busy = status.kind === 'submitting';
-
   return (
-    <form className="contact-form" onSubmit={onSubmit} noValidate aria-describedby="form-status">
+    <form className="contact-form" onSubmit={onSubmit} noValidate aria-describedby="form-status" aria-busy={isSubmitting}>
       <div className="form-row">
         <Field id="name" label="Name" error={errors.name}>
           <input id="name" name="name" type="text" autoComplete="name" value={values.name} onChange={update('name')} aria-invalid={!!errors.name} aria-describedby={errors.name ? 'name-error' : undefined} />
@@ -70,24 +75,32 @@ export function ContactForm() {
       </Field>
 
       <div className="form-footer">
-        <button type="submit" className="btn btn-primary" disabled={busy}>
-          <LuSend aria-hidden="true" /> {busy ? 'Sending…' : 'Send message'}
+        <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+          <LuSend aria-hidden="true" /> {isSubmitting ? 'Sending...' : 'Send message'}
         </button>
       </div>
 
       <div id="form-status" role="status" aria-live="polite" className="form-status">
         {status.kind === 'success' && (
           <p className="notice notice-success">
-            <LuCheck aria-hidden="true" /> Thank you. Your message has been sent.
+            <LuCheck aria-hidden="true" />
+            <span>Message sent! Thanks for reaching out — I&apos;ll get back to you soon.</span>
           </p>
         )}
         {status.kind === 'error' && (
           <p className="notice notice-error">
-            <LuCircleAlert aria-hidden="true" /> {status.message}
+            <LuCircleAlert aria-hidden="true" />
+            <span>
+              {status.message} You can also email me directly at{' '}
+              <a
+                href="mailto:nisal.abhishek6@gmail.com"
+                style={{ color: 'inherit', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: '2px' }}
+              >
+                nisal.abhishek6@gmail.com
+              </a>
+              .
+            </span>
           </p>
-        )}
-        {status.kind === 'idle' && !CONTACT_ENDPOINT && (
-          <p className="muted small">Form delivery is not configured yet. See the README to connect it before deployment.</p>
         )}
       </div>
     </form>
