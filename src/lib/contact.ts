@@ -1,11 +1,10 @@
-// Contact form configuration and validation.
+// Contact form configuration, validation, and Web3Forms delivery.
 //
-// The form only sends messages when CONTACT_ENDPOINT is set to a service you control
-// (for example a Formspree, Web3Forms, or your own API endpoint that validates and forwards mail).
-// The endpoint URL is public by nature; never put API secrets in the frontend.
-// If it is empty, the form shows an honest "not connected yet" message instead of pretending to send.
+// Messages are submitted via Web3Forms using a public form access key.
+// If CONTACT_ENDPOINT is cleared, the form displays a "not connected yet" notice.
 
-export const CONTACT_ENDPOINT: string = ''; // e.g. 'https://formspree.io/f/your-form-id'
+export const CONTACT_ENDPOINT: string = 'https://api.web3forms.com/submit';
+const WEB3FORMS_ACCESS_KEY = '59c88bcb-4945-4910-86b9-4622bb7be04d';
 
 export interface ContactValues {
   name: string;
@@ -36,20 +35,71 @@ export function validateContact(values: ContactValues): ContactErrors {
 }
 
 export type SubmitResult =
-  | { ok: true }
-  | { ok: false; reason: 'not-configured' | 'server' | 'network' };
+  | { ok: true; message: string }
+  | { ok: false; reason: 'not-configured' | 'server' | 'network'; message: string };
 
-/** Sends the message to CONTACT_ENDPOINT. Returns a result the UI can show. */
+interface Web3FormsResponse {
+  success?: boolean;
+  message?: string;
+}
+
+/** Sends the contact message to Web3Forms. Returns a result the UI can show without throwing. */
 export async function submitContact(values: ContactValues): Promise<SubmitResult> {
-  if (!CONTACT_ENDPOINT) return { ok: false, reason: 'not-configured' };
+  if (!CONTACT_ENDPOINT || !WEB3FORMS_ACCESS_KEY) {
+    return {
+      ok: false,
+      reason: 'not-configured',
+      message: 'The contact form is not connected to a delivery service yet.',
+    };
+  }
+
+  const name = values.name.trim();
+  const email = values.email.trim();
+  const subject = values.subject.trim() || `Portfolio Inquiry from ${name}`;
+  const message = values.message.trim();
+
   try {
     const response = await fetch(CONTACT_ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(values),
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        access_key: WEB3FORMS_ACCESS_KEY,
+        name,
+        email,
+        subject,
+        message,
+        from_name: 'Nisal Abhishek Portfolio',
+      }),
     });
-    return response.ok ? { ok: true } : { ok: false, reason: 'server' };
+
+    const data: Web3FormsResponse | null = await response.json().catch(() => null);
+
+    if (response.ok && data?.success === true) {
+      return {
+        ok: true,
+        message:
+          typeof data.message === 'string' && data.message.trim()
+            ? data.message
+            : 'Thank you. Your message has been sent.',
+      };
+    }
+
+    return {
+      ok: false,
+      reason: 'server',
+      message:
+        typeof data?.message === 'string' && data.message.trim()
+          ? data.message
+          : 'Something went wrong while sending your message. Please try again later.',
+    };
   } catch {
-    return { ok: false, reason: 'network' };
+    return {
+      ok: false,
+      reason: 'network',
+      message: 'We could not reach the mail server. Please check your internet connection and try again.',
+    };
   }
 }
